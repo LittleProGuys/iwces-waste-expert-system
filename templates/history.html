@@ -1,0 +1,423 @@
+{% extends "base.html" %}
+{% set active_page = "history" %}
+
+{% block title %}Recycle History{% endblock %}
+{% block breadcrumb %}Recycle History{% endblock %}
+
+{% block content %}
+<section class="w-[1104px]">
+  <!-- Header Row -->
+  <div class="flex items-start justify-between">
+    <div>
+      <p class="text-[11px] font-semibold tracking-wide text-[#2e7d32]">YOUR RECYCLING JOURNEY</p>
+      <h1 class="mt-1.5 text-[32px] font-semibold leading-[46.4px] text-[#173b2b]">Recycle History</h1>
+      <p class="mt-1 text-sm text-[#607265]">Review past classifications, preparation steps and expert recommendations.</p>
+    </div>
+    <a
+      href="/new-activity"
+      class="mt-5 flex h-11 w-[172px] items-center justify-center rounded-lg bg-[#2e7d32] text-[13px] font-semibold text-white no-underline transition hover:bg-[#256628]"
+    >
+      + New Activity
+    </a>
+  </div>
+
+  <!-- Info Banner -->
+  <div class="mt-5 flex h-10 items-center rounded-lg bg-[#e8f5e9] px-4 text-xs text-[#2e7d32]">
+    <span>ⓘ&nbsp;&nbsp;Sample records only · Saved-state changes demonstrate the prototype flow.</span>
+  </div>
+
+  <!-- Filter & Search Card -->
+  <div class="mt-5 rounded-xl bg-white p-3.5 shadow-[0px_2px_8px_rgba(25,51,25,0.03)]">
+    <div class="grid grid-cols-[338px_163px_163px_141px_151px] items-center justify-between gap-3">
+      <input
+        id="history-search"
+        type="text"
+        placeholder="Search activities…"
+        oninput="filterHistory()"
+        class="h-[43px] rounded-[7px] bg-[#f7f9f7] px-3 text-[11px] text-[#173b2b] placeholder-[#607265] focus:outline-none focus:ring-1 focus:ring-[#2e7d32]"
+      />
+
+      <select
+        id="filter-category"
+        onchange="filterHistory()"
+        class="h-[43px] rounded-[7px] bg-[#f7f9f7] px-3 text-[11px] text-[#607265] focus:outline-none focus:ring-1 focus:ring-[#2e7d32]"
+      >
+        <option value="">Waste category</option>
+        {% for cat in activities | map(attribute='category') | unique %}
+        <option value="{{ cat }}">{{ cat }}</option>
+        {% endfor %}
+      </select>
+
+      <select
+        id="filter-type"
+        onchange="filterHistory()"
+        class="h-[43px] rounded-[7px] bg-[#f7f9f7] px-3 text-[11px] text-[#607265] focus:outline-none focus:ring-1 focus:ring-[#2e7d32]"
+      >
+        <option value="">Waste type</option>
+        {% for wtype in activities | map(attribute='wasteName') | unique %}
+        <option value="{{ wtype }}">{{ wtype }}</option>
+        {% endfor %}
+      </select>
+
+      <select
+        id="filter-date"
+        onchange="filterHistory()"
+        class="h-[43px] rounded-[7px] bg-[#f7f9f7] px-3 text-[11px] text-[#607265] focus:outline-none focus:ring-1 focus:ring-[#2e7d32]"
+      >
+        <option value="">Date</option>
+        {% for d in activities | map(attribute='date') | unique %}
+        <option value="{{ d }}">{{ d }}</option>
+        {% endfor %}
+      </select>
+
+      <select
+        id="filter-status"
+        onchange="filterHistory()"
+        class="h-[43px] rounded-[7px] bg-[#f7f9f7] px-3 text-[11px] text-[#607265] focus:outline-none focus:ring-1 focus:ring-[#2e7d32]"
+      >
+        <option value="">Classification</option>
+        <option value="Recyclable">Recyclable</option>
+        <option value="Non-recyclable">Non-recyclable</option>
+        <option value="Special collection">Special collection</option>
+      </select>
+    </div>
+
+    <div class="mt-3 flex items-center justify-between px-1">
+      <span id="record-count-label" class="text-[11px] text-[#607265]">{{ activities|length }} sample records</span>
+      <button
+        id="toggle-empty-btn"
+        type="button"
+        onclick="toggleEmptyState()"
+        class="rounded-lg px-3 py-1.5 text-[13px] font-semibold text-[#2e7d32] transition hover:bg-[#e8f5e9]"
+      >
+        View empty state
+      </button>
+    </div>
+  </div>
+
+  <!-- Table Card -->
+  <div id="history-table-card" class="mt-6 rounded-xl bg-white p-3 shadow-[0px_2px_8px_rgba(25,51,25,0.03)]">
+    <!-- Table Header -->
+    <div class="grid grid-cols-[92px_150px_132px_173px_134px_126px_185px_92px] items-center rounded-[7px] bg-[#f7f9f7] px-3 py-4 text-[10px] font-medium text-[#607265]">
+      <div>Activity ID</div>
+      <div>Date and Time</div>
+      <div>Customer Name</div>
+      <div>Waste Type</div>
+      <div>Waste Category</div>
+      <div>Classification</div>
+      <div>Disposal Recommendation</div>
+      <div>Action</div>
+    </div>
+
+    <!-- Table Rows -->
+    <div id="history-rows" class="divide-y divide-[#edf1ed] px-3">
+      {% for item in activities %}
+      <div
+        class="history-row grid grid-cols-[92px_150px_132px_173px_134px_126px_185px_92px] items-center py-3.5 text-[10px] text-[#365442]"
+        data-category="{{ item.category }}"
+        data-type="{{ item.wasteName }}"
+        data-date="{{ item.date }}"
+        data-status="{{ item.status }}"
+        data-search="{{ (item.id ~ ' ' ~ item.date ~ ' ' ~ item.customerName ~ ' ' ~ item.wasteName ~ ' ' ~ item.category ~ ' ' ~ item.status ~ ' ' ~ item.recommendation)|lower }}"
+      >
+        <div class="font-medium">{{ item.id }}</div>
+        <div>
+          <p>{{ item.date }}</p>
+          <p class="text-[#607265]">{{ item.time }}</p>
+        </div>
+        <div>{{ item.customerName }}</div>
+        <div class="font-medium text-[#173b2b]">{{ item.wasteName }}</div>
+        <div>{{ item.category }}</div>
+        <div>{{ item.status }}</div>
+        <div>{{ item.recommendation }}</div>
+        <div>
+          <button
+            type="button"
+            data-index="{{ loop.index0 }}"
+            onclick="openActivityModal(Number(this.dataset.index))"
+            class="font-semibold text-[#2e7d32] hover:underline"
+          >
+            View Details
+          </button>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+
+    <!-- Table Footer / Pagination -->
+    <div class="mt-2 flex items-center justify-between border-t border-[#edf1ed] px-3 pt-4 pb-2">
+      <span id="pagination-label" class="text-[11px] text-[#607265]">
+        Showing 1–{{ activities|length }} of {{ activities|length }} sample activities
+      </span>
+      <div class="flex items-center gap-4 text-xs font-medium text-[#2e7d32]">
+        <span>‹</span>
+        <span>1</span>
+        <span>›</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty State Card (Hidden until toggled or 0 filter matches) -->
+  <div id="history-empty-card" class="mt-6 hidden flex-col items-center justify-center rounded-xl bg-white px-6 py-16 text-center shadow-[0px_2px_8px_rgba(25,51,25,0.03)]">
+    <div class="flex h-12 w-12 items-center justify-center rounded-full bg-[#e8f5e9] text-lg font-semibold text-[#2e7d32]">
+      ↺
+    </div>
+    <h3 class="mt-4 text-lg font-semibold text-[#173b2b]">No recycle activities found</h3>
+    <p class="mt-1.5 max-w-md text-xs text-[#607265]">
+      Start logging your waste items or reset your active filters to view expert classification records.
+    </p>
+    <div class="mt-5 flex items-center gap-3">
+      <button
+        type="button"
+        onclick="resetHistoryFilters()"
+        class="h-10 rounded-lg border border-[#d6e0d8] px-4 text-xs font-semibold text-[#365442] hover:bg-[#f7f9f7]"
+      >
+        Restore records
+      </button>
+      <a
+        href="/new-activity"
+        class="flex h-10 items-center rounded-lg bg-[#2e7d32] px-4 text-xs font-semibold text-white no-underline hover:bg-[#256628]"
+      >
+        + Log New Activity
+      </a>
+    </div>
+  </div>
+
+  <!-- Bottom Explanation Banner -->
+  <div class="mt-6 rounded-xl bg-white px-[22px] py-5 shadow-[0px_2px_8px_rgba(25,51,25,0.03)]">
+    <h2 class="text-[17px] font-semibold text-[#173b2b]">Every recommendation has a reason.</h2>
+    <p class="mt-1.5 text-xs text-[#607265]">
+      Open an activity to see its selected waste, follow-up answers and the step-by-step forward chaining trace.
+    </p>
+  </div>
+</section>
+
+<!-- Activity Details Modal (Forward Chaining Trace) -->
+<div id="activity-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/35 p-4" onclick="if(event.target===this) closeActivityModal()">
+  <div class="max-h-[90vh] w-full max-w-[600px] overflow-y-auto rounded-2xl bg-white p-7 shadow-xl">
+    <div class="flex items-start justify-between">
+      <div>
+        <span id="act-modal-badge" class="inline-block rounded-full bg-[#e8f5e9] px-3 py-1 text-[11px] font-semibold text-[#2e7d32]"></span>
+        <h3 id="act-modal-title" class="mt-2.5 text-[22px] font-semibold text-[#173b2b]"></h3>
+        <p id="act-modal-meta" class="mt-0.5 text-xs text-[#607265]"></p>
+      </div>
+      <button type="button" onclick="closeActivityModal()" class="rounded-lg px-2.5 py-1 text-sm text-[#607265] hover:bg-[#f7f9f7]">✕</button>
+    </div>
+
+    <div class="mt-5 grid grid-cols-2 gap-3 rounded-xl bg-[#f7f9f7] p-4 text-xs">
+      <div>
+        <p class="font-semibold text-[#607265]">CLASSIFICATION</p>
+        <p id="act-modal-status" class="mt-1 font-semibold text-[#173b2b]"></p>
+      </div>
+      <div>
+        <p class="font-semibold text-[#607265]">DISPOSAL RECOMMENDATION</p>
+        <p id="act-modal-bin" class="mt-1 font-semibold text-[#2e7d32]"></p>
+      </div>
+      <div>
+        <p class="font-semibold text-[#607265]">CONDITION &amp; PREPARATION</p>
+        <p id="act-modal-condition" class="mt-1 font-medium text-[#173b2b]"></p>
+      </div>
+      <div>
+        <p class="font-semibold text-[#607265]">MATCHED RULE ID</p>
+        <p id="act-modal-rule" class="mt-1 font-semibold text-[#173b2b]"></p>
+      </div>
+    </div>
+
+    <!-- Forward Chaining Step-by-Step Trace -->
+    <div class="mt-4 rounded-xl border border-[#e3eae4] p-4">
+      <div class="flex items-center justify-between">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-[#2e7d32]">
+          Forward Chaining Inference Trace
+        </p>
+        <span class="rounded-md bg-[#e8f5e9] px-2 py-0.5 text-[10px] font-semibold text-[#2e7d32]">
+          Data-Driven (Facts → Conclusion)
+        </span>
+      </div>
+
+      <div id="fc-steps" class="mt-3 space-y-2.5"></div>
+
+      <div class="mt-3 rounded-lg bg-[#f7f9f7] px-3.5 py-2.5">
+        <p class="text-[10px] font-semibold uppercase tracking-wide text-[#607265]">Expert Handling Advice</p>
+        <p id="act-modal-advice" class="mt-1 text-xs leading-relaxed text-[#365442]"></p>
+      </div>
+    </div>
+
+    <div class="mt-6 flex justify-end">
+      <button type="button" onclick="closeActivityModal()" class="h-10 rounded-lg bg-[#2e7d32] px-5 text-xs font-semibold text-white hover:bg-[#256628]">
+        Close
+      </button>
+    </div>
+  </div>
+</div>
+
+<script id="activities-json" type="application/json">{{ activities | tojson }}</script>
+<script>
+  const ACTIVITIES = JSON.parse(document.getElementById("activities-json").textContent);
+  let forceEmptyState = false;
+
+  function filterHistory() {
+    forceEmptyState = false;
+    document.getElementById("toggle-empty-btn").textContent = "View empty state";
+
+    const query = document.getElementById("history-search").value.trim().toLowerCase();
+    const cat = document.getElementById("filter-category").value;
+    const type = document.getElementById("filter-type").value;
+    const date = document.getElementById("filter-date").value;
+    const status = document.getElementById("filter-status").value;
+
+    let visibleCount = 0;
+    document.querySelectorAll(".history-row").forEach((row) => {
+      const matches =
+        (!query || row.dataset.search.includes(query)) &&
+        (!cat || row.dataset.category === cat) &&
+        (!type || row.dataset.type === type) &&
+        (!date || row.dataset.date === date) &&
+        (!status || row.dataset.status === status);
+
+      row.style.display = matches ? "grid" : "none";
+      if (matches) visibleCount++;
+    });
+
+    document.getElementById("record-count-label").textContent = `${visibleCount} sample record${visibleCount === 1 ? "" : "s"}`;
+    document.getElementById("pagination-label").textContent =
+      visibleCount > 0 ? `Showing 1–${visibleCount} of ${visibleCount} sample activities` : "Showing 0 activities";
+
+    document.getElementById("history-table-card").classList.toggle("hidden", visibleCount === 0);
+    document.getElementById("history-empty-card").classList.toggle("hidden", visibleCount > 0);
+    document.getElementById("history-empty-card").classList.toggle("flex", visibleCount === 0);
+  }
+
+  function toggleEmptyState() {
+    forceEmptyState = !forceEmptyState;
+    const btn = document.getElementById("toggle-empty-btn");
+    if (forceEmptyState) {
+      btn.textContent = "Back to records";
+      document.getElementById("record-count-label").textContent = "0 sample records";
+      document.getElementById("history-table-card").classList.add("hidden");
+      document.getElementById("history-empty-card").classList.remove("hidden");
+      document.getElementById("history-empty-card").classList.add("flex");
+    } else {
+      resetHistoryFilters();
+    }
+  }
+
+  function resetHistoryFilters() {
+    document.getElementById("history-search").value = "";
+    document.getElementById("filter-category").value = "";
+    document.getElementById("filter-type").value = "";
+    document.getElementById("filter-date").value = "";
+    document.getElementById("filter-status").value = "";
+    filterHistory();
+  }
+
+  function buildForwardChainingSteps(item) {
+    const conditionText = item.condition || "Dry · Clean & separated";
+    const condLower = conditionText.toLowerCase();
+    const ruleId = item.ruleId || "R1";
+
+    const isContaminated =
+      condLower.includes("contaminated") ||
+      condLower.includes("soiled") ||
+      condLower.includes("greasy") ||
+      condLower.includes("oily") ||
+      condLower.includes("wet") ||
+      condLower.includes("damp") ||
+      condLower.includes("soggy") ||
+      condLower.includes("food residue") ||
+      condLower.includes("rusted") ||
+      condLower.includes("corroded");
+
+    const isBrokenGlass = condLower.includes("broken") || condLower.includes("shattered");
+    const isBatteryHazard =
+      item.category === "E-Waste" &&
+      (condLower.includes("swollen") || condLower.includes("leaking") || condLower.includes("burnt"));
+
+    let step3Title = "Step 3 · Condition Check Passed";
+    let step3Rule = `IF condition ("${conditionText}") is acceptable THEN keep rule ${ruleId} classification.`;
+    let step3Badge = "bg-[#e8f5e9] text-[#2e7d32]";
+
+    if (isBatteryHazard) {
+      step3Title = "Step 3 · Hazard Override Rule Fired";
+      step3Rule = `IF category == "E-Waste" AND condition matches hazard ("${conditionText}") THEN enforce DOE fire-safe handling.`;
+      step3Badge = "bg-[#fff2e3] text-[#b45f12]";
+    } else if (isBrokenGlass) {
+      step3Title = "Step 3 · Safety Override Rule Fired";
+      step3Rule = `IF condition matches broken/shattered ("${conditionText}") THEN apply protective wrapping instruction.`;
+      step3Badge = "bg-[#fff2e3] text-[#b45f12]";
+    } else if (isContaminated && item.status === "Non-recyclable") {
+      step3Title = "Step 3 · Contamination Override Rule Fired";
+      step3Rule = `IF condition is soiled/contaminated ("${conditionText}") THEN override classification → "Non-recyclable" ("General waste bin").`;
+      step3Badge = "bg-[#fff2e3] text-[#b45f12]";
+    }
+
+    return [
+      {
+        num: "1",
+        title: "Step 1 · Working Memory (Initial Facts)",
+        detail: `category = "${item.category}", waste_type = "${item.wasteName}", condition = "${conditionText}"`,
+        badgeClass: "bg-[#eff4ef] text-[#365442]",
+      },
+      {
+        num: "2",
+        title: `Step 2 · Rule Matched (${ruleId})`,
+        detail: `IF waste_type == "${item.wasteName}" THEN look up official Malaysia guideline for ${item.category}.`,
+        badgeClass: "bg-[#e8f5e9] text-[#2e7d32]",
+      },
+      {
+        num: "3",
+        title: step3Title,
+        detail: step3Rule,
+        badgeClass: step3Badge,
+      },
+      {
+        num: "4",
+        title: "Step 4 · Final Conclusion (Goal State)",
+        detail: `THEN classify as "${item.status}" → "${item.recommendation}".`,
+        badgeClass: "bg-[#2e7d32] text-white",
+      },
+    ];
+  }
+
+  function openActivityModal(index) {
+    const item = ACTIVITIES[index];
+    if (!item) return;
+
+    document.getElementById("act-modal-badge").textContent = `${item.id} · ${item.category.toUpperCase()}`;
+    document.getElementById("act-modal-title").textContent = item.wasteName;
+    document.getElementById("act-modal-meta").textContent = `Logged by ${item.customerName} on ${item.date} at ${item.time}`;
+    document.getElementById("act-modal-status").textContent = item.status;
+    document.getElementById("act-modal-bin").textContent = item.recommendation;
+    document.getElementById("act-modal-condition").textContent = item.condition || "Dry · Clean & separated";
+    document.getElementById("act-modal-rule").textContent = item.ruleId || "Rule Matched";
+    document.getElementById("act-modal-advice").textContent =
+      item.advice || "Ensure item is empty, dry, and placed in the designated Malaysian colour-coded bin.";
+
+    const stepsContainer = document.getElementById("fc-steps");
+    stepsContainer.innerHTML = buildForwardChainingSteps(item)
+      .map(
+        (s) => `
+        <div class="flex items-start gap-3 rounded-lg bg-[#f7f9f7] p-3">
+          <span class="flex h-6 w-6 shrink-0 items-center justify-center rounded-full text-[11px] font-bold ${s.badgeClass}">
+            ${s.num}
+          </span>
+          <div class="min-w-0">
+            <p class="text-[11px] font-semibold text-[#173b2b]">${s.title}</p>
+            <p class="mt-0.5 text-[11px] leading-relaxed text-[#607265]">${s.detail}</p>
+          </div>
+        </div>
+      `
+      )
+      .join("");
+
+    const modal = document.getElementById("activity-modal");
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+  }
+
+  function closeActivityModal() {
+    const modal = document.getElementById("activity-modal");
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }
+</script>
+{% endblock %}

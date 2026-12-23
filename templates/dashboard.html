@@ -1,0 +1,92 @@
+{% extends "base.html" %}
+{% set active_page = "dashboard" %}
+
+{% block title %}Dashboard{% endblock %}
+{% block breadcrumb %}Dashboard{% endblock %}
+
+{% block content %}
+<section class="w-[1104px]">
+  <p class="text-[11px] font-semibold text-[#2e7d32]">YOUR IMPACT, AT A GLANCE</p>
+  <h1 class="mt-2 text-[32px] font-semibold leading-[46.4px] text-[#173b2b]">Welcome to I-WCES!</h1>
+  <p class="mt-1 text-sm text-[#607265]">Manage your waste responsibly with intelligent waste classification and expert advice.</p>
+
+  <aside class="mt-5 flex h-10 items-center rounded-lg bg-[#e8f5e9] px-4 text-xs text-[#2e7d32]">
+    ⓘ&nbsp;&nbsp;Demonstration workspace · These sample activities are not real customer records.
+  </aside>
+
+  <!-- 4 Summary Metric Cards -->
+  <div class="mt-6 grid grid-cols-4 gap-6">
+    {% for card in summary_cards %}
+    <article class="h-[144px] rounded-xl bg-white px-[19px] pt-[17px] shadow-[0px_3px_12px_rgba(25.5,51,25.5,0.04)]">
+      <h2 class="text-[11px] font-medium text-[#607265]">{{ card.title }}</h2>
+      <p class="mt-2.5 text-[36px] font-semibold leading-[52.2px] text-[#173b2b]">{{ card.value }}</p>
+      <p class="mt-3 text-[10px] text-[#607265]">{{ card.description }}</p>
+    </article>
+    {% endfor %}
+  </div>
+
+  <!-- Recent Recycle Activities -->
+  <section class="mt-6 rounded-xl bg-white px-6 py-5 shadow-[0px_3px_12px_rgba(25.5,51,25.5,0.03)]">
+    <div class="flex items-start justify-between">
+      <div>
+        <h2 class="text-[19px] font-semibold text-[#173b2b]">Recent Recycle Activities</h2>
+        <p class="mt-1 text-[11px] text-[#607265]">Latest 5 sample activities</p>
+      </div>
+      <a href="/history" class="flex h-[44px] w-[177px] items-center justify-center rounded-lg hover:bg-[#f7f9f7] text-[13px] font-semibold text-[#2e7d32] no-underline">
+        View all history →
+      </a>
+    </div>
+
+    <table class="mt-4 w-full border-collapse text-left">
+      <thead>
+        <tr class="h-[37px] bg-[#f7f9f7] text-[11px] font-medium text-[#607265]">
+          <th class="pl-3 w-[142px] rounded-l-[6px]">Date</th>
+          <th class="w-[248px]">Waste Name</th>
+          <th class="w-[190px]">Waste Category</th>
+          <th class="w-[326px]">Disposal Recommendation</th>
+          <th class="rounded-r-[6px]">Status</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for act in activities %}
+        <tr class="h-[38px] border-b border-[#edf1ed] last:border-none text-[11px] text-[#365442]">
+          <td class="pl-3">{{ act.date }}</td>
+          <td class="font-medium">{{ act.wasteName }}</td>
+          <td>{{ act.category }}</td>
+          <td>{{ act.recommendation }}</td>
+          <td class="text-[#2e7d32]">{{ act.status }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </section>
+
+  <!-- Bottom 2-Column Row -->
+  <div class="mt-6 flex gap-6">
+    <section class="h-[173px] w-[648px] rounded-xl bg-white px-[22px] pt-[17px] shadow-[0px_3px_12px_rgba(25.5,51,25.5,0.03)]">
+      <h2 class="text-[17px] font-semibold text-[#173b2b]">Waste Classification Overview</h2>
+      <div class="mt-3.5 grid grid-cols-2 gap-x-9 gap-y-2.5">
+        {% for item in classifications %}
+        <div>
+          <div class="flex justify-between text-[10px]">
+            <span class="text-[#607265]">{{ item.name }}</span>
+            <span class="font-semibold text-[#365442]">{{ item.count }}</span>
+          </div>
+          <div class="mt-1.5 h-[4px] w-[282px] rounded-[2px] bg-[#eff2ef] overflow-hidden">
+            <div class="h-full {{ item.barWidth }} {{ item.color }} rounded-[2px]"></div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    </section>
+
+    <section class="h-[173px] w-[432px] rounded-xl bg-[#e8f5e9] px-[22px] pt-[18px]">
+      <h2 class="text-[20px] font-semibold text-[#173b2b]">Make your next action count.</h2>
+      <p class="mt-1.5 text-xs text-[#526d59]">Not sure where it goes? Start with expert guidance.</p>
+      <a href="/new-activity" class="mt-5 flex h-[44px] w-[387px] items-center rounded-lg bg-[#2e7d32] hover:bg-[#256628] px-4 text-[13px] font-semibold text-white no-underline">
+        Start New Recycle Activity&nbsp;&nbsp;→
+      </a>
+    </section>
+  </div>
+</section>
+{% endblock %}

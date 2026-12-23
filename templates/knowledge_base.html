@@ -1,0 +1,393 @@
+{% extends "base.html" %}
+{% set active_page = "knowledge_base" %}
+
+{% block title %}Knowledge Base – IF-THEN Rules{% endblock %}
+{% block breadcrumb %}Knowledge Base{% endblock %}
+
+{% block content %}
+<section class="w-[1104px]">
+  <!-- Header Row with Admin + Add New Rule Button -->
+  <div class="flex items-start justify-between">
+    <div>
+      <p class="text-[11px] font-semibold tracking-wide text-[#2e7d32]">THE EXPERT KNOWLEDGE</p>
+      <h1 class="mt-1.5 text-[30px] font-semibold leading-[43.5px] text-[#173b2b]">Knowledge Base – IF-THEN Rules</h1>
+      <p class="mt-1 text-sm text-[#607265]">Explore the rules used by I-WCES to classify waste and provide disposal recommendations.</p>
+    </div>
+    <button
+      type="button"
+      onclick="openAddRuleModal()"
+      class="mt-5 flex h-11 items-center justify-center rounded-lg bg-[#2e7d32] px-5 text-[13px] font-semibold text-white transition hover:bg-[#256628]"
+    >
+      + Add New Rule
+    </button>
+  </div>
+
+  <!-- Success / Error Banner -->
+  {% if added_rule %}
+  <div class="mt-4 rounded-lg border border-[#cbe5ce] bg-[#e8f5e9] px-4 py-3 text-xs font-medium text-[#2e7d32]">
+    ✓ New rule <strong>{{ added_rule }}</strong> added and saved to <code>Class_Master</code> in <code>master_class.xlsx</code>.
+  </div>
+  {% endif %}
+  {% if rule_error %}
+  <div class="mt-4 rounded-lg border border-[#f5c2c7] bg-[#fdecea] px-4 py-3 text-xs font-medium text-[#b42318]">
+    {{ rule_error }}
+  </div>
+  {% endif %}
+
+  <!-- Search Bar & Rule Count Pill -->
+  <div class="mt-6 flex items-center gap-6">
+    <div class="relative flex h-[47px] w-[710px] items-center rounded-[9px] bg-white px-4 shadow-[0px_2px_8px_rgba(25,51,25,0.03)]">
+      <span class="mr-3 text-sm text-[#607265]">⌕</span>
+      <input
+        id="kb-search"
+        type="text"
+        placeholder="Search rule ID, waste name or condition…"
+        oninput="filterRules()"
+        class="w-full bg-transparent text-[13px] text-[#173b2b] placeholder-[#607265] focus:outline-none"
+      />
+    </div>
+    <div class="flex h-[47px] w-[370px] items-center rounded-[9px] bg-[#e8f5e9] px-4 text-[13px] font-medium text-[#2e7d32]">
+      <span id="kb-visible-count">{{ total_rules }} rules · Original IDs preserved</span>
+    </div>
+  </div>
+
+  <!-- 6 Filter Pills -->
+  {% set tabs = [
+    ("all", "All categories"),
+    ("orange", "Orange Bin"),
+    ("blue", "Blue Bin"),
+    ("brown", "Brown Bin"),
+    ("general", "General Waste"),
+    ("ewaste", "E-Waste")
+  ] %}
+  <div class="mt-5 grid grid-cols-6 gap-2.5">
+    {% for key, label in tabs %}
+    <button
+      type="button"
+      data-filter="{{ key }}"
+      onclick="setKbFilter('{{ key }}')"
+      class="kb-tab h-[39px] rounded-lg px-2.5 text-left text-xs font-medium transition-colors {{ 'bg-[#2e7d32] text-white' if key == 'all' else 'bg-white text-[#52675a] hover:bg-[#eff4ef]' }}"
+    >
+      {{ label }}
+    </button>
+    {% endfor %}
+  </div>
+
+  <!-- Scrollable IF-THEN Rules Stack -->
+  <div id="kb-rules-list" class="mt-6 max-h-[622px] space-y-3 overflow-y-auto pr-1">
+    {% for r in rules %}
+      {% if "Orange Bin" in r.bin %}
+        {% set group_key = "orange" %}
+        {% set id_color = "text-[#b45f12]" %}
+        {% set badge_style = "bg-[#fff2e3] text-[#b45f12]" %}
+        {% set bin_short = "Orange Bin" %}
+      {% elif "Blue Bin" in r.bin %}
+        {% set group_key = "blue" %}
+        {% set id_color = "text-[#2676ad]" %}
+        {% set badge_style = "bg-[#ebf4fc] text-[#2676ad]" %}
+        {% set bin_short = "Blue Bin" %}
+      {% elif "Brown Bin" in r.bin %}
+        {% set group_key = "brown" %}
+        {% set id_color = "text-[#865a3c]" %}
+        {% set badge_style = "bg-[#f6eee7] text-[#865a3c]" %}
+        {% set bin_short = "Brown Bin" %}
+      {% elif r.category == "E-Waste" or r.waste_category == "E-Waste" or "DOE" in r.bin or "Battery" in r.waste_type %}
+        {% set group_key = "ewaste" %}
+        {% set id_color = "text-[#2e7d32]" %}
+        {% set badge_style = "bg-[#e8f5e9] text-[#2e7d32]" %}
+        {% set bin_short = "E-Waste" %}
+      {% else %}
+        {% set group_key = "general" %}
+        {% set id_color = "text-[#67726b]" %}
+        {% set badge_style = "bg-[#eff2f0] text-[#67726b]" %}
+        {% set bin_short = "General Waste" %}
+      {% endif %}
+
+      <article
+        class="kb-rule-card relative rounded-xl bg-white px-[22px] py-5 outline outline-1 -outline-offset-1 outline-[#e3eae4] transition hover:shadow-[0px_4px_12px_rgba(23,59,43,0.05)]"
+        data-group="{{ group_key }}"
+        data-search="{{ (r.rule_id ~ ' ' ~ r.raw_class ~ ' ' ~ r.waste_type ~ ' ' ~ r.category ~ ' ' ~ bin_short ~ ' ' ~ r.advice ~ (' flammable' if r.flammable else ''))|lower }}"
+      >
+        <!-- Top Row: Rule ID + IF Condition + Category Pill -->
+        <div class="flex items-start justify-between gap-4">
+          <div class="flex items-baseline">
+            <span class="w-[74px] shrink-0 text-[17px] font-bold {{ id_color }}">{{ r.rule_id }}</span>
+            <span class="w-12 shrink-0 text-[11px] font-semibold text-[#607265]">IF</span>
+            <p class="text-sm font-medium text-[#173b2b]">
+              Waste is {{ r.raw_class }}{% if r.flammable %} <span class="font-semibold text-[#b45f12]">AND Flammable</span>{% endif %}
+            </p>
+          </div>
+
+          <span class="shrink-0 rounded-md px-3 py-1 text-[11px] font-medium {{ badge_style }}">
+            {{ bin_short }} · {{ r.category }}
+          </span>
+        </div>
+
+        <!-- Second Row: THEN Action -->
+        <div class="mt-4 flex items-baseline pl-[74px]">
+          <span class="w-12 shrink-0 text-[11px] font-semibold text-[#2e7d32]">THEN</span>
+          <p class="text-sm leading-relaxed text-[#365442]">{{ r.advice }}</p>
+        </div>
+
+        <!-- Optional Subtle Metadata Footer -->
+        <div class="mt-3 flex items-center gap-4 pl-[122px] text-[10px] text-[#607265]">
+          <span>Classification: <strong class="font-medium text-[#365442]">{{ r.status }}</strong></span>
+          <span>·</span>
+          <span>Source: {{ r.source }}</span>
+        </div>
+      </article>
+    {% endfor %}
+  </div>
+
+  <!-- Bottom Helper Caption -->
+  <p class="mt-3 text-[10px] text-[#607265]">
+    Scroll to explore all {{ total_rules }} entries · Live search and bin filters query the loaded Excel knowledge base.
+  </p>
+</section>
+
+<!-- Add New Rule Modal (Admin Only) -->
+<div
+  id="add-rule-modal"
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-black/35 p-4"
+  onclick="if(event.target===this) closeAddRuleModal()"
+>
+  <div class="w-full max-w-[560px] rounded-2xl bg-white p-7 shadow-xl">
+    <div class="flex items-start justify-between">
+      <div>
+        <span class="inline-block rounded-full bg-[#e8f5e9] px-3 py-1 text-[10px] font-semibold uppercase text-[#2e7d32]">
+          Admin · Knowledge Engineering
+        </span>
+        <h3 class="mt-2 text-[20px] font-semibold text-[#173b2b]">Add New Classification Rule</h3>
+        <p class="mt-0.5 text-xs text-[#607265]">Saves directly to <code>Class_Master</code> in <code>master_class.xlsx</code> and updates the live expert system.</p>
+      </div>
+      <button type="button" onclick="closeAddRuleModal()" class="rounded-lg px-2.5 py-1 text-sm text-[#607265] hover:bg-[#f7f9f7]">✕</button>
+    </div>
+
+    <form method="POST" action="/knowledge-base/add" class="mt-5 space-y-4">
+      <div class="grid grid-cols-2 gap-4">
+        <div class="col-span-2">
+          <label for="waste_name" class="block text-xs font-semibold text-[#365442]">Waste Item Name *</label>
+          <input
+            id="waste_name"
+            name="waste_name"
+            type="text"
+            required
+            placeholder="e.g., Power Bank, Aerosol Can, Milk Carton"
+            class="mt-1.5 h-10 w-full rounded-lg border border-[#d6e0d8] bg-white px-3.5 text-xs text-[#173b2b] focus:border-[#2e7d32] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="waste_category" class="block text-xs font-semibold text-[#365442]">Classification Status *</label>
+          <select
+            id="waste_category"
+            name="waste_category"
+            class="mt-1.5 h-10 w-full rounded-lg border border-[#d6e0d8] bg-white px-3.5 text-xs text-[#173b2b] focus:border-[#2e7d32] focus:outline-none"
+          >
+            <option value="Recyclable">Recyclable</option>
+            <option value="Residual">Residual</option>
+            <option value="E-Waste">E-Waste</option>
+            <option value="Scheduled Waste">Scheduled Waste</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="bin_type" class="block text-xs font-semibold text-[#365442]">Disposal Bin (MY) *</label>
+          <select
+            id="bin_type"
+            name="bin_type"
+            onchange="autoFillRuleFields()"
+            class="mt-1.5 h-10 w-full rounded-lg border border-[#d6e0d8] bg-white px-3.5 text-xs text-[#173b2b] focus:border-[#2e7d32] focus:outline-none"
+          >
+            <option value="Orange Bin (Metal/Plastic)">Orange Bin (Metal/Plastic)</option>
+            <option value="Blue Bin (Paper)">Blue Bin (Paper)</option>
+            <option value="Brown Bin (Glass)">Brown Bin (Glass)</option>
+            <option value="Green/Black Bin (General)">Green/Black Bin (General)</option>
+            <option value="Green/Black Bin (Double-Bagged)">Green/Black Bin (Double-Bagged)</option>
+            <option value="E-Waste Collection Center (DOE)">E-Waste Collection Center (DOE)</option>
+            <option value="E-Waste / Battery Drop-off (DOE)">E-Waste / Battery Drop-off (DOE)</option>
+            <option value="Pharmacy Take-Back / Residual">Pharmacy Take-Back / Residual</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="guideline_source" class="block text-xs font-semibold text-[#365442]">Official Source</label>
+          <select
+            id="guideline_source"
+            name="guideline_source"
+            class="mt-1.5 h-10 w-full rounded-lg border border-[#d6e0d8] bg-white px-3.5 text-xs text-[#173b2b] focus:border-[#2e7d32] focus:outline-none"
+          >
+            <option value="JPSPN (SAS)">JPSPN (SAS)</option>
+            <option value="DOE Malaysia">DOE Malaysia</option>
+            <option value="DOE / MOH Malaysia">DOE / MOH Malaysia</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="flammable" class="block text-xs font-semibold text-[#365442]">Flammable Hazard?</label>
+          <select
+            id="flammable"
+            name="flammable"
+            class="mt-1.5 h-10 w-full rounded-lg border border-[#d6e0d8] bg-white px-3.5 text-xs text-[#173b2b] focus:border-[#2e7d32] focus:outline-none"
+          >
+            <option value="No">No</option>
+            <option value="Yes">Yes</option>
+          </select>
+        </div>
+
+        <div class="col-span-2">
+          <label for="source_url" class="block text-xs font-semibold text-[#365442]">Source URL (Optional)</label>
+          <input
+            id="source_url"
+            name="source_url"
+            type="url"
+            placeholder="https://jpspn.kpkt.gov.my/ (leave blank for default)"
+            class="mt-1.5 h-10 w-full rounded-lg border border-[#d6e0d8] bg-white px-3.5 text-xs text-[#173b2b] focus:border-[#2e7d32] focus:outline-none"
+          />
+        </div>
+
+        <div class="col-span-2">
+          <label for="handling_instruction" class="block text-xs font-semibold text-[#365442]">Handling Instruction *</label>
+          <textarea
+            id="handling_instruction"
+            name="handling_instruction"
+            rows="3"
+            required
+            placeholder="e.g., Empty completely, rinse lightly, and place into the Orange Bin."
+            class="mt-1.5 w-full rounded-lg border border-[#d6e0d8] bg-white px-3.5 py-2.5 text-xs text-[#173b2b] focus:border-[#2e7d32] focus:outline-none"
+          ></textarea>
+        </div>
+      </div>
+
+      <div class="flex justify-end gap-3 pt-2">
+        <button
+          type="button"
+          onclick="closeAddRuleModal()"
+          class="h-10 rounded-lg border border-[#d6e0d8] px-4 text-xs font-semibold text-[#365442] hover:bg-[#f7f9f7]"
+        >
+          Cancel
+        </button>
+        <button
+          type="submit"
+          class="h-10 rounded-lg bg-[#2e7d32] px-5 text-xs font-semibold text-white transition hover:bg-[#256628]"
+        >
+          Save Rule to Knowledge Base
+        </button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<script>
+  let activeKbFilter = "all";
+
+  const BIN_LOOKUPS = {
+    "Orange Bin (Metal/Plastic)": {
+      status: "Recyclable",
+      source: "JPSPN (SAS)",
+      urlPlaceholder: "https://jpspn.kpkt.gov.my/ (leave blank for default)",
+      instruction: "Empty liquids, remove food residue, and rinse clean before placing in Orange Bin.",
+    },
+    "Blue Bin (Paper)": {
+      status: "Recyclable",
+      source: "JPSPN (SAS)",
+      urlPlaceholder: "https://jpspn.kpkt.gov.my/ (leave blank for default)",
+      instruction: "Keep completely dry and free of grease/food; flatten boxes before placing in Blue Bin.",
+    },
+    "Brown Bin (Glass)": {
+      status: "Recyclable",
+      source: "JPSPN (SAS)",
+      urlPlaceholder: "https://jpspn.kpkt.gov.my/ (leave blank for default)",
+      instruction: "Empty contents, rinse clean, and remove metal/plastic caps before placing in Brown Bin.",
+    },
+    "Green/Black Bin (General)": {
+      status: "Residual",
+      source: "JPSPN (SAS)",
+      urlPlaceholder: "https://jpspn.kpkt.gov.my/ (leave blank for default)",
+      instruction: "Bag securely and dispose in general waste; non-recyclable under local sorting rules.",
+    },
+    "Green/Black Bin (Double-Bagged)": {
+      status: "Scheduled Waste",
+      source: "DOE / MOH Malaysia",
+      urlPlaceholder: "https://www.doe.gov.my/ (leave blank for default)",
+      instruction: "Seal used test kit inside a tied plastic bag before placing in general waste; do not recycle.",
+    },
+    "E-Waste Collection Center (DOE)": {
+      status: "E-Waste",
+      source: "DOE Malaysia",
+      urlPlaceholder: "https://ewaste.doe.gov.my/ (leave blank for default)",
+      instruction: "Fire hazard: Do not crush, puncture, or throw in regular bins. Send to a DOE-registered e-waste collector.",
+    },
+    "E-Waste / Battery Drop-off (DOE)": {
+      status: "Scheduled Waste",
+      source: "DOE Malaysia",
+      urlPlaceholder: "https://ewaste.doe.gov.my/ (leave blank for default)",
+      instruction: "Fire hazard: Do not throw in household bins or incinerate. Tape terminals and send to a registered collector (SW103).",
+    },
+    "Pharmacy Take-Back / Residual": {
+      status: "Scheduled Waste",
+      source: "DOE Malaysia",
+      urlPlaceholder: "https://www.doe.gov.my/ (leave blank for default)",
+      instruction: "Return unused/expired medication to pharmacy take-back programs (SW404); empty blisters go to general waste.",
+    },
+  };
+
+  function autoFillRuleFields() {
+    const binSelect = document.getElementById("bin_type");
+    const statusSelect = document.getElementById("waste_category");
+    const sourceSelect = document.getElementById("guideline_source");
+    const urlInput = document.getElementById("source_url");
+    const instructionInput = document.getElementById("handling_instruction");
+
+    const lookup = BIN_LOOKUPS[binSelect.value];
+    if (!lookup) return;
+
+    statusSelect.value = lookup.status;
+    sourceSelect.value = lookup.source;
+    urlInput.placeholder = lookup.urlPlaceholder;
+    instructionInput.value = lookup.instruction;
+  }
+
+  function setKbFilter(filterKey) {
+    activeKbFilter = filterKey;
+    document.querySelectorAll(".kb-tab").forEach((btn) => {
+      const isSelected = btn.dataset.filter === filterKey;
+      btn.classList.toggle("bg-[#2e7d32]", isSelected);
+      btn.classList.toggle("text-white", isSelected);
+      btn.classList.toggle("bg-white", !isSelected);
+      btn.classList.toggle("text-[#52675a]", !isSelected);
+    });
+    filterRules();
+  }
+
+  function filterRules() {
+    const query = document.getElementById("kb-search").value.trim().toLowerCase();
+    let visibleCount = 0;
+
+    document.querySelectorAll(".kb-rule-card").forEach((card) => {
+      const matchesTab = activeKbFilter === "all" || activeKbFilter === card.dataset.group;
+      const matchesSearch = !query || card.dataset.search.includes(query);
+      const show = matchesTab && matchesSearch;
+
+      card.style.display = show ? "block" : "none";
+      if (show) visibleCount++;
+    });
+
+    document.getElementById("kb-visible-count").textContent =
+      `${visibleCount} rule${visibleCount === 1 ? "" : "s"} · Original IDs preserved`;
+  }
+
+  function openAddRuleModal() {
+    autoFillRuleFields();
+    const modal = document.getElementById("add-rule-modal");
+    modal.classList.remove("hidden");
+    modal.classList.add("flex");
+  }
+
+  function closeAddRuleModal() {
+    const modal = document.getElementById("add-rule-modal");
+    modal.classList.add("hidden");
+    modal.classList.remove("flex");
+  }
+</script>
+{% endblock %}

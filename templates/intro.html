@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Welcome to I-WCES · Intelligent Waste Classification Expert System</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+  </style>
+</head>
+<body class="bg-[#F7F9F7] text-[#173B2B] antialiased">
+
+  <!-- Top Navigation Bar -->
+  <header class="sticky top-0 z-40 border-b border-[#E3EAE4] bg-white/95 backdrop-blur">
+    <div class="mx-auto flex h-[76px] max-w-[1160px] items-center justify-between px-6">
+      <a href="/intro" class="flex items-center gap-3 no-underline">
+        <div class="flex h-[38px] w-[38px] items-center justify-center rounded-[11px] bg-[#2E7D32] text-sm font-bold text-white">
+          ♻
+        </div>
+        <div>
+          <p class="text-[20px] font-bold leading-tight text-[#173B2B]">I-WCES</p>
+          <p class="text-[10px] font-medium tracking-wide text-[#607265]">INTELLIGENT WASTE CLASSIFICATION</p>
+        </div>
+      </a>
+
+      <nav class="hidden items-center gap-7 text-[13px] font-medium text-[#607265] md:flex">
+        <a href="#how-to-use" class="transition hover:text-[#2E7D32]">How to Use</a>
+        <a href="#waste-guide" class="transition hover:text-[#2E7D32]">Waste Guide</a>
+        <a href="#sources" class="transition hover:text-[#2E7D32]">Official Sources</a>
+      </nav>
+
+      <div class="flex items-center gap-3">
+        {% if logged_in %}
+          <a
+            href="/dashboard"
+            class="rounded-lg border border-[#D6E0D8] bg-white px-4 py-2 text-[13px] font-semibold text-[#365442] transition hover:bg-[#F7F9F7]"
+          >
+            Dashboard
+          </a>
+          <a
+            href="/new-activity"
+            class="rounded-lg bg-[#2E7D32] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#256628]"
+          >
+            Classify Waste →
+          </a>
+        {% else %}
+          <a
+            href="/login"
+            class="rounded-lg border border-[#D6E0D8] bg-white px-4 py-2 text-[13px] font-semibold text-[#365442] transition hover:bg-[#F7F9F7]"
+          >
+            Sign In
+          </a>
+          <a
+            href="/login"
+            class="rounded-lg bg-[#2E7D32] px-4 py-2 text-[13px] font-semibold text-white transition hover:bg-[#256628]"
+          >
+            Get Started →
+          </a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <!-- Hero Section -->
+  <section class="mx-auto max-w-[1160px] px-6 pt-16 pb-14">
+    <div class="grid items-center gap-10 lg:grid-cols-[1.2fr_0.8fr]">
+      <div>
+        <span class="inline-flex items-center gap-2 rounded-full bg-[#E8F5E9] px-3.5 py-1.5 text-[11px] font-semibold text-[#2E7D32]">
+          ● EXPERT SYSTEM · {{ total_rules }} IF-THEN RULES
+        </span>
+        <h1 class="mt-5 text-[42px] font-bold leading-[1.15] tracking-tight text-[#173B2B]">
+          Sort Waste Smarter with Rule-Based Expert Guidance.
+        </h1>
+        <p class="mt-4 max-w-xl text-[15px] leading-relaxed text-[#607265]">
+          The <strong>Intelligent Waste Classification Expert System (I-WCES)</strong> helps households and students in Malaysia identify whether an item is recyclable, non-recyclable, or e-waste — complete with preparation steps, contamination checks, and official JPSPN &amp; DOE references.
+        </p>
+
+        <div class="mt-8 flex flex-wrap items-center gap-3.5">
+          <a
+            href="{{ '/new-activity' if logged_in else '/login' }}"
+            class="flex h-12 items-center rounded-lg bg-[#2E7D32] px-6 text-sm font-semibold text-white shadow-sm transition hover:bg-[#256628]"
+          >
+            + Classify a Waste Item
+          </a>
+          <a
+            href="{{ '/dashboard' if logged_in else '/login' }}"
+            class="flex h-12 items-center rounded-lg border border-[#D6E0D8] bg-white px-6 text-sm font-semibold text-[#173B2B] transition hover:bg-[#E8F5E9]/50"
+          >
+            {{ 'Enter Workspace' if logged_in else 'Sign In to Workspace' }}
+          </a>
+        </div>
+      </div>
+
+      <!-- Visual Quick-Facts Card -->
+      <div class="rounded-2xl border border-[#E3EAE4] bg-white p-6 shadow-[0px_4px_16px_rgba(23,59,43,0.04)]">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-[#2E7D32]">WHY USE I-WCES?</p>
+        <div class="mt-4 space-y-4">
+          <div class="flex items-start gap-3.5 rounded-xl bg-[#F7F9F7] p-3.5">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#E8F5E9] text-sm font-bold text-[#2E7D32]">1</span>
+            <div>
+              <p class="text-[13px] font-semibold text-[#173B2B]">{{ total_rules }} Verified Waste Classes</p>
+              <p class="mt-0.5 text-[11px] text-[#607265]">Mapped directly from our Excel knowledge base (R1–R{{ total_rules }}).</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-3.5 rounded-xl bg-[#F7F9F7] p-3.5">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#FFF2E3] text-sm font-bold text-[#B45F12]">2</span>
+            <div>
+              <p class="text-[13px] font-semibold text-[#173B2B]">Contamination Override Logic</p>
+              <p class="mt-0.5 text-[11px] text-[#607265]">Automatically warns when soiled recyclables must go to general waste.</p>
+            </div>
+          </div>
+          <div class="flex items-start gap-3.5 rounded-xl bg-[#F7F9F7] p-3.5">
+            <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#EBF4FC] text-sm font-bold text-[#2676AD]">3</span>
+            <div>
+              <p class="text-[13px] font-semibold text-[#173B2B]">Malaysian Regulatory Traceability</p>
+              <p class="mt-0.5 text-[11px] text-[#607265]">Every recommendation cites official JPSPN or DOE Malaysia guidelines.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 1: How to Use the System -->
+  <section id="how-to-use" class="border-t border-[#E3EAE4] bg-white py-16">
+    <div class="mx-auto max-w-[1160px] px-6">
+      <p class="text-[11px] font-semibold uppercase tracking-wide text-[#2E7D32]">STEP-BY-STEP GUIDE</p>
+      <h2 class="mt-1.5 text-[28px] font-semibold text-[#173B2B]">How to Use I-WCES</h2>
+      <p class="mt-1 text-sm text-[#607265]">Get an accurate disposal recommendation in three simple steps.</p>
+
+      <div class="mt-8 grid gap-6 md:grid-cols-3">
+        <!-- Step 1 -->
+        <div class="rounded-2xl border border-[#E3EAE4] bg-[#F7F9F7] p-6">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2E7D32] text-sm font-bold text-white">01</div>
+          <h3 class="mt-4 text-[17px] font-semibold text-[#173B2B]">Select Waste Item</h3>
+          <p class="mt-2 text-xs leading-relaxed text-[#607265]">
+            Go to <strong>New Recycle Activity</strong>, choose the waste category (e.g., Metal, Paper, Plastic, Glass, E-Waste), pick the exact item, and enter the quantity.
+          </p>
+        </div>
+
+        <!-- Step 2 -->
+        <div class="rounded-2xl border border-[#E3EAE4] bg-[#F7F9F7] p-6">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2E7D32] text-sm font-bold text-white">02</div>
+          <h3 class="mt-4 text-[17px] font-semibold text-[#173B2B]">Answer Follow-Up Checks</h3>
+          <p class="mt-2 text-xs leading-relaxed text-[#607265]">
+            Tell the system about the item's physical condition, whether it is clean and free from food residue, and if mixed materials (caps/liners) have been separated.
+          </p>
+        </div>
+
+        <!-- Step 3 -->
+        <div class="rounded-2xl border border-[#E3EAE4] bg-[#F7F9F7] p-6">
+          <div class="flex h-10 w-10 items-center justify-center rounded-xl bg-[#2E7D32] text-sm font-bold text-white">03</div>
+          <h3 class="mt-4 text-[17px] font-semibold text-[#173B2B]">Follow Expert Advice</h3>
+          <p class="mt-2 text-xs leading-relaxed text-[#607265]">
+            View the matched IF-THEN rule, correct disposal bin, handling instructions, and official government source link — then save the activity to your <strong>Recycle History</strong>.
+          </p>
+        </div>
+      </div>
+
+      <!-- Pro Tip Banner -->
+      <div class="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-xl bg-[#E8F5E9] px-5 py-4 text-xs text-[#2E7D32]">
+        <p>
+          <strong>Tip:</strong> Sign in as a <strong>Customer (Alex Morgan)</strong> to log waste activities or as a <strong>System Admin (Dr. Sarah Lim)</strong> to inspect the full Knowledge Base.
+        </p>
+        <a href="{{ '/catalogue' if logged_in else '/login' }}" class="font-semibold underline hover:text-[#173B2B]">
+          {{ 'Browse Waste Catalogue →' if logged_in else 'Sign In Now →' }}
+        </a>
+      </div>
+    </div>
+  </section>
+
+  <!-- Section 2: Explanation About Waste Categories -->
+  <section id="waste-guide" class="mx-auto max-w-[1160px] px-6 py-16">
+    <p class="text-[11px] font-semibold uppercase tracking-wide text-[#2E7D32]">UNDERSTANDING WASTE IN MALAYSIA</p>
+    <h2 class="mt-1.5 text-[28px] font-semibold text-[#173B2B]">The 5 Disposal Groups</h2>
+    <p class="mt-1 text-sm text-[#607265]">
+      Malaysia uses colour-coded recycling bins for household separation at source, alongside dedicated channels for e-waste and non-recyclables.
+    </p>
+
+    <div class="mt-8 grid gap-5 sm:grid-cols-2 lg:grid-cols-5">
+      <!-- Orange Bin -->
+      <div class="rounded-2xl border border-[#E3EAE4] bg-white p-5">
+        <span class="inline-block rounded-md bg-[#FFF2E3] px-2.5 py-1 text-[11px] font-semibold text-[#B45F12]">Orange Bin</span>
+        <h3 class="mt-3 text-[15px] font-semibold text-[#173B2B]">Metal &amp; Plastic</h3>
+        <p class="mt-1.5 text-[11px] leading-relaxed text-[#607265]">
+          Clean aluminium cans, metal caps, plastic bottles, containers, and Tetra Paks. Empty and rinse before recycling.
+        </p>
+      </div>
+
+      <!-- Blue Bin -->
+      <div class="rounded-2xl border border-[#E3EAE4] bg-white p-5">
+        <span class="inline-block rounded-md bg-[#EBF4FC] px-2.5 py-1 text-[11px] font-semibold text-[#2676AD]">Blue Bin</span>
+        <h3 class="mt-3 text-[15px] font-semibold text-[#173B2B]">Paper</h3>
+        <p class="mt-1.5 text-[11px] leading-relaxed text-[#607265]">
+          Dry paper sheets, magazines, paper bags, and clean cardboard packaging. Must be completely dry and grease-free.
+        </p>
+      </div>
+
+      <!-- Brown Bin -->
+      <div class="rounded-2xl border border-[#E3EAE4] bg-white p-5">
+        <span class="inline-block rounded-md bg-[#F6EEE7] px-2.5 py-1 text-[11px] font-semibold text-[#865A3C]">Brown Bin</span>
+        <h3 class="mt-3 text-[15px] font-semibold text-[#173B2B]">Glass</h3>
+        <p class="mt-1.5 text-[11px] leading-relaxed text-[#607265]">
+          Intact glass bottles and food jars. Empty contents, rinse lightly, and remove metal or plastic caps first.
+        </p>
+      </div>
+
+      <!-- General Waste -->
+      <div class="rounded-2xl border border-[#E3EAE4] bg-white p-5">
+        <span class="inline-block rounded-md bg-[#EFF2F0] px-2.5 py-1 text-[11px] font-semibold text-[#67726B]">General Waste</span>
+        <h3 class="mt-3 text-[15px] font-semibold text-[#173B2B]">Non-Recyclable</h3>
+        <p class="mt-1.5 text-[11px] leading-relaxed text-[#607265]">
+          Greasy pizza boxes, used face masks, tissues, receipts, single-use cutlery, and soiled recyclables. Bag securely.
+        </p>
+      </div>
+
+      <!-- E-Waste -->
+      <div class="rounded-2xl border border-[#E3EAE4] bg-white p-5">
+        <span class="inline-block rounded-md bg-[#E8F5E9] px-2.5 py-1 text-[11px] font-semibold text-[#2E7D32]">E-Waste</span>
+        <h3 class="mt-3 text-[15px] font-semibold text-[#173B2B]">Special Collection</h3>
+        <p class="mt-1.5 text-[11px] leading-relaxed text-[#607265]">
+          Smartphones, batteries, and chargers. Never throw in household bins — drop off at a DOE-registered collector.
+        </p>
+      </div>
+    </div>
+  </section>
+
+  <!-- Official Sources Footer -->
+  <footer id="sources" class="border-t border-[#E3EAE4] bg-white py-10">
+    <div class="mx-auto flex max-w-[1160px] flex-wrap items-center justify-between gap-4 px-6 text-xs text-[#607265]">
+      <div>
+        <p class="font-semibold text-[#173B2B]">I-WCES · Intelligent Waste Classification Expert System</p>
+        <p class="mt-0.5">Classification guidelines sourced from JPSPN (KPKT) and DOE Malaysia.</p>
+      </div>
+      <div class="flex items-center gap-3">
+        <a
+          href="https://jpspn.kpkt.gov.my/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="rounded-lg border border-[#D6E0D8] px-3.5 py-1.5 font-semibold text-[#2E7D32] hover:bg-[#E8F5E9]"
+        >
+          JPSPN Portal ↗
+        </a>
+        <a
+          href="https://ewaste.doe.gov.my/"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="rounded-lg border border-[#D6E0D8] px-3.5 py-1.5 font-semibold text-[#2E7D32] hover:bg-[#E8F5E9]"
+        >
+          DOE E-Waste ↗
+        </a>
+      </div>
+    </div>
+  </footer>
+
+</body>
+</html>

@@ -1,0 +1,386 @@
+{% extends "base.html" %}
+{% set active_page = "new_activity" %}
+
+{% block title %}New Recycle Activity{% endblock %}
+{% block breadcrumb %}New Recycle Activity{% endblock %}
+
+{% block content %}
+<section class="w-[1104px]">
+  <p class="text-[11px] font-semibold tracking-wide text-[#2e7d32]">WASTE CLASSIFICATION WIZARD</p>
+  <h1 class="mt-1.5 text-[30px] font-semibold leading-[43.5px] text-[#173b2b]">New Recycle Activity</h1>
+  <p class="mt-1 text-sm text-[#607265]">Complete the 3 steps below to get an expert disposal recommendation.</p>
+
+  <!-- 3-Step Progress Header -->
+  <div class="mt-6 grid grid-cols-3 gap-4">
+    {% set steps_meta = [
+      (1, "Step 1 · Waste Details", "Select category, waste type & quantity"),
+      (2, "Step 2 · Follow-Up Questions", "Check cleanliness & condition"),
+      (3, "Step 3 · Expert Recommendation", "View rule trace & official source")
+    ] %}
+    {% for s_num, s_title, s_desc in steps_meta %}
+    <div class="rounded-xl p-4 outline outline-1 -outline-offset-1 {{ 'bg-white outline-[#2e7d32]' if step == s_num else ('bg-[#e8f5e9] outline-[#cbe5ce]' if step > s_num else 'bg-white outline-[#e3eae4]') }}">
+      <div class="flex items-center gap-2.5">
+        <span class="flex h-6 w-6 items-center justify-center rounded-full text-xs font-semibold {{ 'bg-[#2e7d32] text-white' if step >= s_num else 'bg-[#eff4ef] text-[#607265]' }}">
+          {{ "✓" if step > s_num else s_num }}
+        </span>
+        <span class="text-xs font-semibold {{ 'text-[#173b2b]' if step >= s_num else 'text-[#607265]' }}">{{ s_title }}</span>
+      </div>
+      <p class="mt-1.5 pl-8 text-[11px] text-[#607265]">{{ s_desc }}</p>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Main Form Card -->
+  <form method="POST" action="/new-activity" class="mt-6 rounded-2xl bg-white p-7 shadow-[0px_2px_8px_rgba(25,51,25,0.03)]">
+    <!-- Persist fields across all 3 steps -->
+    <input type="hidden" name="customer_name" value="{{ form_data.customer_name }}" />
+    <input type="hidden" name="activity_date" value="{{ form_data.activity_date }}" />
+    {% if step != 1 %}
+      <input type="hidden" name="waste_category" value="{{ form_data.waste_category }}" />
+      <input type="hidden" name="waste_type" value="{{ form_data.waste_type }}" />
+      <input type="hidden" name="waste_quantity" value="{{ form_data.waste_quantity }}" />
+      <input type="hidden" name="description" value="{{ form_data.description }}" />
+    {% endif %}
+    {% if step != 2 %}
+      <input type="hidden" name="waste_condition" value="{{ form_data.waste_condition }}" />
+      <input type="hidden" name="is_clean" value="{{ form_data.is_clean }}" />
+      <input type="hidden" name="is_separated" value="{{ form_data.is_separated }}" />
+    {% endif %}
+
+    <!-- ==================== STEP 1: WASTE DETAILS ==================== -->
+    {% if step == 1 %}
+    <div>
+      <h2 class="text-[19px] font-semibold text-[#173b2b]">1. Identify Your Waste Item</h2>
+      <p class="mt-1 text-xs text-[#607265]">Choose the material group and specific waste item from the 50-class knowledge base.</p>
+
+      <div class="mt-6 grid grid-cols-2 gap-5">
+        <div>
+          <label class="block text-xs font-semibold text-[#365442]">Customer Name</label>
+          <input
+            type="text"
+            value="{{ form_data.customer_name }}"
+            disabled
+            class="mt-1.5 h-11 w-full rounded-lg bg-[#f7f9f7] px-3.5 text-xs text-[#607265]"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-[#365442]">Activity Date</label>
+          <input
+            type="text"
+            value="{{ form_data.activity_date }}"
+            disabled
+            class="mt-1.5 h-11 w-full rounded-lg bg-[#f7f9f7] px-3.5 text-xs text-[#607265]"
+          />
+        </div>
+
+        <div>
+          <label for="waste_category" class="block text-xs font-semibold text-[#365442]">Waste Category</label>
+          <select
+            id="waste_category"
+            name="waste_category"
+            onchange="updateWasteTypes()"
+            class="mt-1.5 h-11 w-full rounded-lg border border-[#d6e0d8] bg-white px-3.5 text-xs text-[#173b2b] focus:border-[#2e7d32] focus:outline-none"
+          >
+            {% for cat in category_map.keys() %}
+            <option value="{{ cat }}" {{ 'selected' if form_data.waste_category == cat else '' }}>{{ cat }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="waste_type" class="block text-xs font-semibold text-[#365442]">Waste Type</label>
+          <select
+            id="waste_type"
+            name="waste_type"
+            class="mt-1.5 h-11 w-full rounded-lg border border-[#d6e0d8] bg-white px-3.5 text-xs text-[#173b2b] focus:border-[#2e7d32] focus:outline-none"
+          >
+            {% for wtype in category_map[form_data.waste_category] %}
+            <option value="{{ wtype }}" {{ 'selected' if form_data.waste_type == wtype else '' }}>{{ wtype }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div>
+          <label for="waste_quantity" class="block text-xs font-semibold text-[#365442]">Quantity (Items / Units)</label>
+          <input
+            id="waste_quantity"
+            name="waste_quantity"
+            type="number"
+            min="1"
+            value="{{ form_data.waste_quantity }}"
+            class="mt-1.5 h-11 w-full rounded-lg border border-[#d6e0d8] bg-white px-3.5 text-xs text-[#173b2b] focus:border-[#2e7d32] focus:outline-none"
+          />
+        </div>
+
+        <div>
+          <label for="description" class="block text-xs font-semibold text-[#365442]">Optional Notes</label>
+          <input
+            id="description"
+            name="description"
+            type="text"
+            value="{{ form_data.description }}"
+            placeholder="e.g., Rinsed beverage can, empty glass sauce jar…"
+            class="mt-1.5 h-11 w-full rounded-lg border border-[#d6e0d8] bg-white px-3.5 text-xs text-[#173b2b] placeholder-[#607265] focus:border-[#2e7d32] focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div class="mt-8 flex justify-end">
+        <button
+          type="submit"
+          name="action"
+          value="to_step_2"
+          class="h-11 rounded-lg bg-[#2e7d32] px-6 text-xs font-semibold text-white transition hover:bg-[#256628]"
+        >
+          Continue to Follow-Up Questions →
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== STEP 2: FOLLOW-UP QUESTIONS ==================== -->
+    {% elif step == 2 %}
+    <div>
+      <div class="flex items-center justify-between">
+        <div>
+          <h2 class="text-[19px] font-semibold text-[#173b2b]">2. Condition &amp; Preparation Follow-Up</h2>
+          <p class="mt-1 text-xs text-[#607265]">
+            Evaluating: <strong class="text-[#173b2b]">{{ form_data.waste_type }}</strong> ({{ form_data.waste_category }})
+          </p>
+        </div>
+        <span class="rounded-full bg-[#e8f5e9] px-3 py-1 text-[11px] font-semibold text-[#2e7d32]">
+          Rule Inference Input
+        </span>
+      </div>
+
+      <div class="mt-6 space-y-5">
+        <div>
+          <label for="waste_condition" class="block text-xs font-semibold text-[#365442]">
+            What is the current physical condition of the {{ form_data.waste_type }}?
+          </label>
+          <select
+            id="waste_condition"
+            name="waste_condition"
+            class="mt-1.5 h-11 w-full rounded-lg border border-[#d6e0d8] bg-white px-3.5 text-xs text-[#173b2b] focus:border-[#2e7d32] focus:outline-none"
+          >
+            {% for cond in condition_options %}
+            <option value="{{ cond }}" {{ 'selected' if form_data.waste_condition == cond else '' }}>{{ cond }}</option>
+            {% endfor %}
+          </select>
+        </div>
+
+        <div class="grid grid-cols-2 gap-5">
+          <div class="rounded-xl bg-[#f7f9f7] p-4">
+            <p class="text-xs font-semibold text-[#173b2b]">Is the item free from food, liquid, or grease contamination?</p>
+            <div class="mt-3 flex gap-4 text-xs text-[#365442]">
+              <label class="flex cursor-pointer items-center gap-2">
+                <input type="radio" name="is_clean" value="yes" {{ 'checked' if form_data.is_clean == 'yes' else '' }} class="accent-[#2e7d32]" />
+                Yes, clean &amp; empty
+              </label>
+              <label class="flex cursor-pointer items-center gap-2">
+                <input type="radio" name="is_clean" value="no" {{ 'checked' if form_data.is_clean == 'no' else '' }} class="accent-[#2e7d32]" />
+                No, soiled / contaminated
+              </label>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-[#f7f9f7] p-4">
+            <p class="text-xs font-semibold text-[#173b2b]">Have mixed materials (e.g. caps, liners, batteries) been separated?</p>
+            <div class="mt-3 flex gap-4 text-xs text-[#365442]">
+              <label class="flex cursor-pointer items-center gap-2">
+                <input type="radio" name="is_separated" value="yes" {{ 'checked' if form_data.is_separated == 'yes' else '' }} class="accent-[#2e7d32]" />
+                Yes, separated
+              </label>
+              <label class="flex cursor-pointer items-center gap-2">
+                <input type="radio" name="is_separated" value="no" {{ 'checked' if form_data.is_separated == 'no' else '' }} class="accent-[#2e7d32]" />
+                Not applicable / still attached
+              </label>
+            </div>
+          </div>
+        </div>
+
+        <!-- Authoritative Reference Notice (Dynamic Single Agency: JPSPN OR DOE) -->
+        {% if matched_rule %}
+        <div class="flex items-center justify-between rounded-xl border border-[#d6e0d8] bg-[#f7f9f7] px-4 py-3.5 text-xs">
+          <div>
+            <p class="font-semibold text-[#173b2b]">Official Malaysian Waste Guideline Reference</p>
+            <p class="mt-0.5 text-[#607265]">
+              Follow-up criteria for <strong class="text-[#365442]">{{ form_data.waste_type }}</strong> are sourced from
+              <strong class="text-[#365442]">{{ matched_rule.source_label }}</strong>.
+            </p>
+          </div>
+          <a
+            href="{{ matched_rule.source_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="shrink-0 rounded-lg bg-white px-3.5 py-2 font-semibold text-[#2e7d32] outline outline-1 -outline-offset-1 outline-[#cbe5ce] no-underline transition hover:bg-[#e8f5e9]"
+          >
+            View {{ matched_rule.source_short }} Guideline ↗
+          </a>
+        </div>
+        {% endif %}
+      </div>
+
+      <div class="mt-8 flex items-center justify-between">
+        <button
+          type="submit"
+          name="action"
+          value="back_to_1"
+          class="h-11 rounded-lg border border-[#d6e0d8] px-5 text-xs font-semibold text-[#365442] hover:bg-[#f7f9f7]"
+        >
+          ← Back to Waste Details
+        </button>
+        <button
+          type="submit"
+          name="action"
+          value="to_step_3"
+          class="h-11 rounded-lg bg-[#2e7d32] px-6 text-xs font-semibold text-white transition hover:bg-[#256628]"
+        >
+          Run Expert Classification →
+        </button>
+      </div>
+    </div>
+
+    <!-- ==================== STEP 3: EXPERT RECOMMENDATION ==================== -->
+    {% elif step == 3 and matched_rule %}
+    <div>
+      <div class="flex items-start justify-between">
+        <div>
+          <span class="inline-block rounded-full bg-[#e8f5e9] px-3 py-1 text-[11px] font-semibold text-[#2e7d32]">
+            RULE {{ matched_rule.rule_id }} MATCHED · {{ matched_rule.status | upper }}
+          </span>
+          <h2 class="mt-2.5 text-[24px] font-semibold text-[#173b2b]">
+            Recommended Destination: <span class="text-[#2e7d32]">{{ matched_rule.bin }}</span>
+          </h2>
+        </div>
+        <span class="rounded-lg bg-[#f7f9f7] px-3 py-1.5 text-xs font-medium text-[#607265]">
+          Item: {{ matched_rule.waste_type }} (×{{ form_data.waste_quantity }})
+        </span>
+      </div>
+
+      {% if matched_rule.override_note %}
+      <div class="mt-4 rounded-xl border border-[#f2c99b] bg-[#fff2e3] p-4 text-xs text-[#b45f12]">
+        <strong>Follow-Up Rule Override:</strong> {{ matched_rule.override_note }}
+      </div>
+      {% endif %}
+
+      <!-- Expert Handling Advice Card -->
+      <div class="mt-5 rounded-xl bg-[#f7f9f7] p-5">
+        <p class="text-[11px] font-semibold uppercase tracking-wide text-[#607265]">EXPERT PREPARATION &amp; HANDLING INSTRUCTION</p>
+        <p class="mt-2 text-sm leading-relaxed text-[#173b2b]">{{ matched_rule.advice }}</p>
+
+        <div class="mt-4 grid grid-cols-3 gap-4 border-t border-[#e3eae4] pt-4 text-xs">
+          <div>
+            <p class="text-[#607265]">CLASSIFICATION</p>
+            <p class="mt-0.5 font-semibold text-[#173b2b]">{{ matched_rule.status }}</p>
+          </div>
+          <div>
+            <p class="text-[#607265]">CONDITION VERIFIED</p>
+            <p class="mt-0.5 font-semibold text-[#173b2b]">{{ form_data.waste_condition }} ({{ "Clean" if form_data.is_clean == "yes" else "Unclean" }})</p>
+          </div>
+          <div>
+            <p class="text-[#607265]">FLAMMABLE HAZARD</p>
+            <p class="mt-0.5 font-semibold text-[#173b2b]">{{ "Yes — Handle with caution" if matched_rule.flammable else "No" }}</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recommended Disposal / Drop-Off Location Card -->
+      {% if matched_rule.drop_off %}
+      <div class="mt-4 flex items-center justify-between gap-5 rounded-xl border border-[#e3eae4] bg-white px-5 py-4">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-[#2e7d32]">
+            WHERE TO DISPOSE · DROP-OFF LOCATION
+          </p>
+          <p class="mt-1 text-sm font-semibold text-[#173b2b]">
+            {{ matched_rule.drop_off.title }}
+          </p>
+          <p class="mt-1 text-xs leading-relaxed text-[#607265]">
+            {{ matched_rule.drop_off.description }}
+          </p>
+          <p class="mt-1.5 text-[11px] text-[#365442]">
+            <strong>Examples:</strong> {{ matched_rule.drop_off.examples }}
+          </p>
+        </div>
+
+        <div class="flex shrink-0 flex-col gap-2">
+          <a
+            href="{{ matched_rule.drop_off.maps_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex h-9 items-center justify-center rounded-lg bg-[#2e7d32] px-4 text-xs font-semibold text-white no-underline transition hover:bg-[#256628]"
+          >
+            Find Nearest on Maps ↗
+          </a>
+          <a
+            href="{{ matched_rule.drop_off.locator_url }}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="flex h-9 items-center justify-center rounded-lg border border-[#d6e0d8] bg-[#f7f9f7] px-4 text-xs font-semibold text-[#365442] no-underline transition hover:bg-[#e8f5e9] hover:text-[#2e7d32]"
+          >
+            {{ matched_rule.drop_off.locator_label }}
+          </a>
+        </div>
+      </div>
+      {% endif %}
+
+      <!-- Authoritative Source & Redirect Link (Lecturer Requirement) -->
+      <div class="mt-4 flex items-center justify-between rounded-xl border border-[#cbe5ce] bg-[#e8f5e9]/60 px-5 py-4">
+        <div>
+          <p class="text-[10px] font-semibold uppercase tracking-wider text-[#2e7d32]">
+            AUTHORITATIVE SOURCE · {{ matched_rule.source_short }}
+          </p>
+          <p class="mt-1 text-xs font-medium text-[#173b2b]">
+            Information taken from <strong>{{ matched_rule.source_label }}</strong> ({{ matched_rule.source }}).
+          </p>
+        </div>
+
+        <a
+          href="{{ matched_rule.source_url }}"
+          target="_blank"
+          rel="noopener noreferrer"
+          class="flex h-10 shrink-0 items-center gap-1.5 rounded-lg bg-white px-4 text-xs font-semibold text-[#2e7d32] shadow-sm outline outline-1 -outline-offset-1 outline-[#2e7d32] no-underline transition hover:bg-[#2e7d32] hover:text-white"
+        >
+          View Official {{ matched_rule.source_short }} Page ↗
+        </a>
+      </div>
+
+      <div class="mt-8 flex items-center justify-between">
+        <button
+          type="submit"
+          name="action"
+          value="to_step_2"
+          class="h-11 rounded-lg border border-[#d6e0d8] px-5 text-xs font-semibold text-[#365442] hover:bg-[#f7f9f7]"
+        >
+          ← Edit Follow-Up Answers
+        </button>
+        <button
+          type="submit"
+          name="action"
+          value="save_activity"
+          class="h-11 rounded-lg bg-[#2e7d32] px-6 text-xs font-semibold text-white transition hover:bg-[#256628]"
+        >
+          ✓ Save to Recycle History
+        </button>
+      </div>
+    </div>
+    {% endif %}
+  </form>
+</section>
+
+<script id="category-map-json" type="application/json">{{ category_map | tojson }}</script>
+<script>
+  const CATEGORY_MAP = JSON.parse(document.getElementById("category-map-json").textContent);
+
+  function updateWasteTypes() {
+    const catSelect = document.getElementById("waste_category");
+    const typeSelect = document.getElementById("waste_type");
+    if (!catSelect || !typeSelect) return;
+
+    const items = CATEGORY_MAP[catSelect.value] || [];
+    typeSelect.innerHTML = items
+      .map((item) => `<option value="${item}">${item}</option>`)
+      .join("");
+  }
+</script>
+{% endblock %}
